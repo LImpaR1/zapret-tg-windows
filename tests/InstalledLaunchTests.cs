@@ -1,0 +1,22 @@
+using System;using System.IO;using System.Diagnostics;using System.Reflection;using System.Threading;using System.Linq;using System.Net;using System.Net.Sockets;using System.Web.Script.Serialization;
+class InstalledLaunchTests{
+static void Check(bool condition,string text){if(!condition)throw new Exception(text);Console.WriteLine("PASS "+text);}
+[STAThread]static int Main(string[] args){
+string home=Path.Combine(Path.GetTempPath(),"zapret-launch-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(home);string instance="InstallLaunch-"+Guid.NewGuid().ToString("N");Environment.SetEnvironmentVariable("UNIFIED_APPDATA",home);Environment.SetEnvironmentVariable("UNIFIED_INSTANCE_NAME",instance);Environment.SetEnvironmentVariable("UNIFIED_START_MENU",Path.Combine(home,"Start Menu"));Environment.SetEnvironmentVariable("UNIFIED_AUTOSTART_NAME",instance);
+Process app=null;
+try{
+var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();int port=((IPEndPoint)listener.LocalEndpoint).Port;listener.Stop();File.WriteAllText(Path.Combine(home,"telegram.json"),"{\"port\":"+port+",\"secret\":\"00112233445566778899aabbccddeeff\",\"check_updates\":false}");
+bool setup=args.Length>1&&args[1]=="setup-cancel";string root=Path.Combine(home,setup?"Prepared source":"Installed application");Directory.CreateDirectory(Path.Combine(root,"bin"));File.WriteAllText(Path.Combine(root,"bin","winws.exe"),"fixture");File.WriteAllText(Path.Combine(root,"general.bat"),"fixture");File.WriteAllText(Path.Combine(root,".unified-owned"),"ZapretTGUnified");
+var assembly=Assembly.LoadFrom(args[0]);var install=assembly.GetType("ZapretDesktop.DesktopInstallation");if(setup){File.WriteAllText(Path.Combine(home,"bundle-root.txt"),root);root=Path.Combine(home,"Installed application");File.WriteAllText(Path.Combine(home,"install-path.txt"),root);Console.WriteLine("SETUP TEST READY "+home);}else install.GetMethod("InstallApplication",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{Path.GetFullPath(args[0]),root,Path.Combine(home,"Start Menu")});
+DateTime engineStamp=setup?DateTime.MinValue:File.GetLastWriteTimeUtc(Path.Combine(root,"bin","winws.exe"));
+using(var launcher=Process.Start(new ProcessStartInfo(Path.GetFullPath(args[0]),"--tray"){UseShellExecute=false,WorkingDirectory=home})){Check(launcher.WaitForExit(setup?120000:15000)&&launcher.ExitCode==0,"desktop EXE forwards and exits");}
+if(setup){Check(!Directory.Exists(root)&&Directory.GetDirectories(home,"session-*").Length==0,"cancelling setup leaves no installed app or proxy");return 0;}string status=null;for(int i=0;i<250;i++){status=Directory.GetDirectories(home,"session-*").Select(d=>Path.Combine(d,"status.json")).FirstOrDefault(File.Exists);if(status!=null)break;Thread.Sleep(100);}
+Check(status!=null,"installed EXE starts embedded proxy");int pid=Int32.Parse(Path.GetFileName(Path.GetDirectoryName(status)).Substring(8));app=Process.GetProcessById(pid);Check(String.Equals(app.MainModule.FileName,Path.Combine(root,"ZapretTG.exe"),StringComparison.OrdinalIgnoreCase),"running app is permanent installed copy");
+Thread.Sleep(900);var state=new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,object>>(File.ReadAllText(status));Check((bool)state["running"],"proxy runs in installed process");using(var client=new TcpClient())client.Connect(IPAddress.Loopback,port);
+using(var repeat=Process.Start(new ProcessStartInfo(Path.GetFullPath(args[0])){UseShellExecute=false,WorkingDirectory=home})){Check(repeat.WaitForExit(12000)&&repeat.ExitCode==0,"repeated desktop launch reuses installation");}
+Thread.Sleep(800);Check(Directory.GetDirectories(home,"session-*").Length==1,"repeated launch does not create a second engine");
+Process.Start(new ProcessStartInfo(Path.Combine(home,"Start Menu","Zapret + TG","Zapret + TG.lnk")){UseShellExecute=true});Thread.Sleep(1300);Check(Directory.GetDirectories(home,"session-*").Length==1,"Start Menu shortcut activates same app");
+Check(setup||File.GetLastWriteTimeUtc(Path.Combine(root,"bin","winws.exe"))==engineStamp,"launches never reinstall or replace Zapret files");
+Check(File.ReadAllText(Path.Combine(home,"bundle-root.txt")).Trim()==root,"installed app remembers actual selected root");Console.WriteLine("ALL INSTALLED LAUNCH TESTS PASSED");return 0;
+}catch(Exception ex){Console.WriteLine(ex);return 1;}finally{if(app!=null)try{app.Kill();app.WaitForExit(5000);}catch{}}
+}}

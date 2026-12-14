@@ -1,0 +1,11 @@
+/build/
+/payload.zip
+/ZapretTG.exe
+/builder/Входящие/
+/builder/Сборки/
+/builder/.verification/
+/.app-backups/
+/.app-logs/
+__pycache__/
+*.pyc
+*.log
