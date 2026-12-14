@@ -4,7 +4,7 @@
 
 ## Собрать версию с теми же компонентами
 
-Скачайте ZIP [релиза v0.1](../../releases/tag/v0.1), извлеките `ZapretTG.exe` в отдельную папку, например `build\published\`, и выполните из корня репозитория:
+Скачайте ZIP [релиза v0.1](https://github.com/LImpaR1/zapret-tg-windows/releases/tag/v0.1), извлеките `ZapretTG.exe` в отдельную папку, например `build\published\`, и выполните из корня репозитория:
 
 ```powershell
 .\tools\Get-ReleaseInputs.ps1 -ReleaseExe .\build\published\ZapretTG.exe

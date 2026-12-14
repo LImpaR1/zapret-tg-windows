@@ -4,7 +4,7 @@
 
 Графическая оболочка для Windows, которая объединяет установку и управление Zapret с локальным MTProto-прокси для Telegram. В сборку входят [Zapret 2.0.0 от Flowseal](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0) и [TG WS Proxy 1.12.0 от Flowseal](https://github.com/Flowseal/tg-ws-proxy/releases/tag/v1.12.0).
 
-[Скачать сборку Windows x64](../../releases/latest) · [Собрать из исходников](BUILD.md) · [Сообщить об ошибке](../../issues/new)
+[Скачать сборку Windows x64](https://github.com/LImpaR1/zapret-tg-windows/releases/latest) · [Собрать из исходников](BUILD.md) · [Сообщить об ошибке](https://github.com/LImpaR1/zapret-tg-windows/issues/new)
 
 ## Установка
 
